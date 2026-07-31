@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Despensa — Inventario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDE6D3;
+    --paper-dark:#E0D5B7;
+    --card:#F6F1E3;
+    --ink:#2B2620;
+    --ink-soft:#6b6255;
+    --mustard:#C98A2C;
+    --mustard-deep:#9C6A1E;
+    --teal:#3E5C4E;
+    --teal-deep:#2C4238;
+    --rust:#B2452F;
+    --rust-deep:#8B3222;
+    --slate:#4F5E6B;
+    --line:#CBBE9C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--paper-dark), var(--paper-dark)) fixed,
+      repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(43,38,32,0.035) 39px);
+    background-color:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px;}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:16px;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .stamp{
+    width:56px;height:56px;border:3px solid var(--rust);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;transform:rotate(-8deg);
+    color:var(--rust);font-family:'JetBrains Mono',monospace;font-weight:700;font-size:10px;text-align:center;line-height:1.1;
+    flex-shrink:0;
+  }
+  h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:2.1rem;margin:0;letter-spacing:-0.5px;}
+  .sub{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1.5px;margin-top:2px;}
+  .summary{display:flex;gap:22px;font-family:'JetBrains Mono',monospace;}
+  .summary div{text-align:right;}
+  .summary .num{font-size:1.6rem;font-weight:700;color:var(--teal-deep);display:block;line-height:1;}
+  .summary .lbl{font-size:0.65rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1px;}
+
+  .section-tabs{display:flex;gap:0;margin-bottom:22px;border:2px solid var(--ink);border-radius:5px;overflow:hidden;width:fit-content;}
+  .section-tabs button{
+    font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:0.9rem;padding:10px 22px;
+    border:none;background:var(--card);color:var(--ink-soft);cursor:pointer;border-right:2px solid var(--ink);
+  }
+  .section-tabs button:last-child{border-right:none;}
+  .section-tabs button.active{background:var(--ink);color:var(--paper);}
+
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start;}
+  @media(max-width:800px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:20px;position:sticky;top:16px;}
+  .panel h2{font-family:'Bricolage Grotesque',sans-serif;font-size:1.05rem;margin:0 0 4px;}
+  .panel .hint{font-size:0.78rem;color:var(--ink-soft);margin:0 0 16px;}
+  label{display:block;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.8px;color:var(--ink-soft);font-weight:600;margin-bottom:5px;margin-top:14px;}
+  label:first-of-type{margin-top:0;}
+  input,select{
+    width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:3px;background:#fff;
+    font-family:'Inter',sans-serif;font-size:0.9rem;color:var(--ink);
+  }
+  input:focus,select:focus{outline:2px solid var(--mustard);outline-offset:1px;border-color:var(--mustard);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .peso-row{display:grid;grid-template-columns:1fr 90px;gap:10px;}
+  .field-hint{font-size:0.7rem;color:var(--ink-soft);margin-top:4px;}
+  .btn{
+    font-family:'Inter',sans-serif;font-weight:700;font-size:0.88rem;border:none;border-radius:3px;
+    padding:11px 16px;cursor:pointer;transition:transform .08s ease;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--teal-deep);color:#fff;width:100%;margin-top:18px;}
+  .btn-primary:hover{background:var(--teal);}
+  .btn-cancel{background:transparent;color:var(--ink-soft);width:100%;margin-top:8px;text-decoration:underline;font-weight:500;}
+  #formTitle{display:flex;justify-content:space-between;align-items:center;}
+  .edit-tag{font-family:'JetBrains Mono',monospace;font-size:0.65rem;background:var(--mustard);color:#fff;padding:2px 7px;border-radius:2px;text-transform:uppercase;}
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+  .chip{
+    font-family:'JetBrains Mono',monospace;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;
+    padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink-soft);
+  }
+  .chip.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+  #search{max-width:200px;}
+  .view-toggle{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;}
+  .view-toggle button{font-family:'JetBrains Mono',monospace;font-size:0.7rem;text-transform:uppercase;padding:6px 14px;border:none;background:var(--card);color:var(--ink-soft);cursor:pointer;}
+  .view-toggle button.active{background:var(--teal-deep);color:#fff;}
+
+  .cat-section{margin-bottom:22px;}
+  .cat-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .cat-head h3{font-family:'Bricolage Grotesque',sans-serif;font-size:1rem;margin:0;text-transform:uppercase;letter-spacing:0.5px;}
+  .cat-head .line{flex:1;height:1px;background:var(--line);}
+  .cat-count{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--ink-soft);}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px;position:relative;
+    border-left:5px solid var(--slate);
+  }
+  .card h4{font-family:'Bricolage Grotesque',sans-serif;font-size:1.02rem;margin:0 0 6px;padding-right:20px;}
+  .card .estado-tag{
+    position:absolute;top:12px;right:12px;font-family:'JetBrains Mono',monospace;font-size:0.6rem;
+    text-transform:uppercase;letter-spacing:0.5px;border:1.5px solid var(--ink-soft);color:var(--ink-soft);
+    padding:2px 6px;border-radius:2px;transform:rotate(3deg);
+  }
+  .card .estado-tag.Crudo{color:var(--rust-deep);border-color:var(--rust-deep);}
+  .card .estado-tag.Cocido{color:var(--teal-deep);border-color:var(--teal-deep);}
+  .meta{font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--ink-soft);line-height:1.75;}
+  .meta b{color:var(--ink);font-weight:700;}
+  .low{color:var(--rust-deep) !important;font-weight:700;}
+  .card-actions{display:flex;gap:8px;margin-top:12px;}
+  .card-actions button{
+    flex:1;font-family:'Inter',sans-serif;font-size:0.75rem;font-weight:600;padding:6px;border-radius:3px;
+    border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink-soft);
+  }
+  .card-actions button:hover{background:var(--paper);}
+  .card-actions .del:hover{background:var(--rust);color:#fff;border-color:var(--rust);}
+
+  /* QUICK QTY CONTROLS */
+  .qty-block{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);}
+  .qty-row{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  .qty-row:first-child{margin-top:0;}
+  .qty-tag{font-family:'JetBrains Mono',monospace;font-size:0.62rem;text-transform:uppercase;color:var(--ink-soft);width:26px;flex-shrink:0;}
+  .qty-btn{
+    width:24px;height:24px;border-radius:50%;border:1px solid var(--ink);background:#fff;color:var(--ink);
+    font-weight:700;font-size:0.9rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .qty-btn:hover{background:var(--teal-deep);color:#fff;border-color:var(--teal-deep);}
+  .qty-btn.minus:hover{background:var(--rust);border-color:var(--rust);}
+  .qty-val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:0.85rem;min-width:44px;text-align:center;}
+
+  .qty-row-sm{display:flex;align-items:center;gap:4px;}
+  .qty-btn-sm{
+    width:19px;height:19px;border-radius:50%;border:1px solid var(--ink);background:#fff;color:var(--ink);
+    font-weight:700;font-size:0.72rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;
+  }
+  .qty-btn-sm:hover{background:var(--teal-deep);color:#fff;border-color:var(--teal-deep);}
+  .qty-btn-sm.minus:hover{background:var(--rust);border-color:var(--rust);}
+  .qty-val-sm{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:0.76rem;min-width:36px;text-align:center;}
+
+  /* TABLE VIEW */
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;font-size:0.83rem;}
+  thead th{
+    font-family:'JetBrains Mono',monospace;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px;
+    text-align:left;padding:10px 12px;background:var(--ink);color:var(--paper);cursor:pointer;user-select:none;white-space:nowrap;
+  }
+  thead th:hover{background:var(--teal-deep);}
+  thead th .arrow{opacity:0.6;font-size:0.65rem;}
+  tbody td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:var(--paper-dark);}
+  td.actions{white-space:nowrap;}
+  td.actions button{
+    font-family:'Inter',sans-serif;font-size:0.72rem;font-weight:600;padding:4px 8px;border-radius:3px;
+    border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink-soft);margin-right:4px;
+  }
+  td.actions .del:hover{background:var(--rust);color:#fff;border-color:var(--rust);}
+  .tbl-wrap{overflow-x:auto;}
+
+  .empty{text-align:center;padding:60px 20px;color:var(--ink-soft);}
+  .empty .big{font-family:'Bricolage Grotesque',sans-serif;font-size:1.3rem;color:var(--ink);margin-bottom:6px;}
+  #toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:4px;font-size:0.85rem;
+    font-family:'JetBrains Mono',monospace;opacity:0;transition:all .25s ease;pointer-events:none;z-index:99;max-width:80vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="stamp">DESP<br>ENSA</div>
+      <div>
+        <h1>Despensa</h1>
+        <div class="sub" id="subLabel">Inventario de alimentos</div>
+      </div>
+    </div>
+    <div class="summary">
+      <div><span class="num" id="statItems">0</span><span class="lbl">Artículos</span></div>
+      <div><span class="num" id="statPorciones">0</span><span class="lbl" id="statPorcionesLbl">Porciones</span></div>
+      <div><span class="num" id="statThird">0</span><span class="lbl" id="statThirdLbl">Kcal totales</span></div>
+    </div>
+  </header>
+
+  <div class="section-tabs">
+    <button class="active" data-tipo="Alimento">🍽 Alimentos</button>
+    <button data-tipo="No comestible">🧴 No comestibles</button>
+  </div>
+
+  <div class="grid">
+
+    <!-- FORM -->
+    <div class="panel">
+      <div id="formTitle">
+        <h2 id="formTitleText">Agregar alimento</h2>
+        <span class="edit-tag" id="editTag" style="display:none;">Editando</span>
+      </div>
+      <p class="hint" id="formHint">Ingredientes crudos o platillos ya preparados — lo que tengas guardado.</p>
+
+      <form id="itemForm">
+        <label for="nombre">Nombre</label>
+        <input type="text" id="nombre" placeholder="Ej. Pechuga de pollo" required>
+
+        <label for="categoria">Categoría</label>
+        <input type="text" id="categoria" list="categoriaList" placeholder="Elige o escribe una nueva">
+        <datalist id="categoriaList"></datalist>
+        <div class="field-hint">Puedes escribir una categoría propia si no está en la lista.</div>
+
+        <label for="formato">Formato</label>
+        <select id="formato">
+          <option value="Porción">Por porciones/unidades</option>
+          <option value="Granel">A granel (paquete)</option>
+        </select>
+
+        <div id="porcionField">
+          <label for="porciones">Cantidad de porciones/unidades</label>
+          <input type="number" id="porciones" min="0" step="0.5" placeholder="2">
+        </div>
+
+        <div id="granelFields" class="hidden">
+          <div class="row2">
+            <div>
+              <label for="cantidadPaquetes">Paquetes/bolsas</label>
+              <input type="number" id="cantidadPaquetes" min="0" step="1" placeholder="1">
+            </div>
+            <div>
+              <label for="porcentaje">% del actual</label>
+              <input type="number" id="porcentaje" min="0" max="100" step="1" placeholder="100">
+            </div>
+          </div>
+          <div class="field-hint">Un paquete nuevo empieza en 100%. Después podrás sumar o restar % y paquetes directo desde el inventario, sin editar.</div>
+        </div>
+
+        <label for="peso">Peso / volumen (opcional)</label>
+        <div class="peso-row">
+          <input type="number" id="peso" min="0" step="0.1" placeholder="500">
+          <select id="unidadPeso">
+            <option>g</option>
+            <option>kg</option>
+            <option>ml</option>
+            <option>l</option>
+            <option>lb</option>
+            <option>oz</option>
+            <option>u</option>
+          </select>
+        </div>
+
+        <div id="alimentoOnlyFields">
+          <div class="row2">
+            <div>
+              <label for="estado">Estado</label>
+              <input type="text" id="estado" list="estadoList" placeholder="Crudo, Cocido... (opcional)">
+              <datalist id="estadoList"></datalist>
+            </div>
+            <div>
+              <label for="calorias">Kcal totales</label>
+              <input type="number" id="calorias" min="0" step="1" placeholder="850">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">Agregar al inventario</button>
+        <button type="button" class="btn btn-cancel" id="cancelEdit" style="display:none;">Cancelar edición</button>
+      </form>
+    </div>
+
+    <!-- INVENTORY -->
+    <div>
+      <div class="toolbar">
+        <input type="text" id="search" placeholder="Buscar...">
+        <div id="categoryChips" style="display:contents;"></div>
+        <div class="view-toggle">
+          <button data-view="cards" class="active">Tarjetas</button>
+          <button data-view="table">Lista</button>
+        </div>
+      </div>
+      <div id="inventoryList"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let items = [];
+let editingId = null;
+let activeTipo = 'Alimento';
+let activeFilter = 'Todos';
+let activeView = 'cards';
+let sortKey = null;
+let sortDir = 1;
+const STORAGE_KEY = 'inventario_items';
+const PCT_STEP = 10;
+
+const DEFAULT_CATS = {
+  'Alimento': ['Proteína','Carbohidrato','Verdura','Fruta','Lácteo','Grano/Legumbre','Condimento','Platillo preparado','Otro'],
+  'No comestible': ['Limpieza','Higiene personal','Papel/Desechables','Otro']
+};
+const DEFAULT_ESTADOS = ['Crudo','Cocido','N/A'];
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+async function loadItems(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    items = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    items = [];
+  }
+  items.forEach(i=>{ if(!i.tipo) i.tipo = 'Alimento'; });
+  refreshDatalists();
+  buildCategoryChips();
+  render();
+}
+
+async function saveItems(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(items), false);
+  }catch(e){
+    toast('No se pudo guardar. Intenta de nuevo.');
+  }
+}
+
+function refreshDatalists(){
+  const usedCats = [...new Set(items.filter(i=>i.tipo===activeTipo).map(i=>i.categoria).filter(Boolean))];
+  const allCats = [...new Set([...DEFAULT_CATS[activeTipo], ...usedCats])];
+  document.getElementById('categoriaList').innerHTML = allCats.map(c=>`<option value="${escapeHtml(c)}">`).join('');
+
+  const usedEstados = [...new Set(items.filter(i=>i.tipo==='Alimento').map(i=>i.estado).filter(Boolean))];
+  const allEstados = [...new Set([...DEFAULT_ESTADOS, ...usedEstados])];
+  document.getElementById('estadoList').innerHTML = allEstados.map(c=>`<option value="${escapeHtml(c)}">`).join('');
+}
+
+function buildCategoryChips(){
+  const usedCats = [...new Set(items.filter(i=>i.tipo===activeTipo).map(i=>i.categoria).filter(Boolean))];
+  const allCats = [...new Set([...DEFAULT_CATS[activeTipo], ...usedCats])];
+  const holder = document.getElementById('categoryChips');
+  holder.innerHTML = ['Todos', ...allCats].map(c=>
+    `<button class="chip ${c===activeFilter?'active':''}" data-filter="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+  ).join('');
+  holder.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      activeFilter = chip.dataset.filter;
+      holder.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      render();
+    });
+  });
+}
+
+function resetForm(){
+  document.getElementById('itemForm').reset();
+  document.getElementById('formato').value = 'Porción';
+  document.getElementById('estado').value = '';
+  editingId = null;
+  document.getElementById('formTitleText').textContent = activeTipo==='Alimento' ? 'Agregar alimento' : 'Agregar artículo';
+  document.getElementById('editTag').style.display = 'none';
+  document.getElementById('submitBtn').textContent = 'Agregar al inventario';
+  document.getElementById('cancelEdit').style.display = 'none';
+  updateFormatoVisibility();
+  updateTipoFieldsVisibility();
+}
+
+function updateFormatoVisibility(){
+  const isGranel = document.getElementById('formato').value === 'Granel';
+  document.getElementById('porcionField').classList.toggle('hidden', isGranel);
+  document.getElementById('granelFields').classList.toggle('hidden', !isGranel);
+}
+
+function updateTipoFieldsVisibility(){
+  const isAlimento = activeTipo === 'Alimento';
+  document.getElementById('alimentoOnlyFields').classList.toggle('hidden', !isAlimento);
+  document.getElementById('formHint').textContent = isAlimento
+    ? 'Ingredientes crudos o platillos ya preparados — lo que tengas guardado.'
+    : 'Jabón, papel, desodorante y otros artículos que no se comen.';
+  document.getElementById('nombre').placeholder = isAlimento ? 'Ej. Pechuga de pollo' : 'Ej. Jabón de manos';
+}
+
+document.getElementById('formato').addEventListener('change', updateFormatoVisibility);
+
+document.querySelectorAll('.section-tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    activeTipo = btn.dataset.tipo;
+    document.querySelectorAll('.section-tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('subLabel').textContent = activeTipo==='Alimento' ? 'Inventario de alimentos' : 'Inventario de artículos no comestibles';
+    activeFilter = 'Todos';
+    refreshDatalists();
+    buildCategoryChips();
+    resetForm();
+    render();
+  });
+});
+
+document.querySelectorAll('.view-toggle button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    activeView = btn.dataset.view;
+    document.querySelectorAll('.view-toggle button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+});
+
+document.getElementById('itemForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const formato = document.getElementById('formato').value;
+  const porcentajeRaw = document.getElementById('porcentaje').value;
+  const paquetesRaw = document.getElementById('cantidadPaquetes').value;
+  const data = {
+    id: editingId || (Date.now().toString(36) + Math.random().toString(36).slice(2,6)),
+    tipo: activeTipo,
+    nombre: document.getElementById('nombre').value.trim(),
+    categoria: document.getElementById('categoria').value.trim() || 'Otro',
+    formato: formato,
+    porciones: formato === 'Porción' ? (parseFloat(document.getElementById('porciones').value) || 0) : null,
+    cantidadPaquetes: formato === 'Granel' ? (paquetesRaw !== '' ? parseFloat(paquetesRaw) : 1) : null,
+    porcentaje: formato === 'Granel' ? (porcentajeRaw !== '' ? parseFloat(porcentajeRaw) : 100) : null,
+    peso: document.getElementById('peso').value ? parseFloat(document.getElementById('peso').value) : null,
+    unidadPeso: document.getElementById('unidadPeso').value,
+    estado: activeTipo === 'Alimento' ? (document.getElementById('estado').value.trim() || null) : null,
+    calorias: activeTipo === 'Alimento' && document.getElementById('calorias').value ? parseFloat(document.getElementById('calorias').value) : null,
+    fecha: editingId ? (items.find(i=>i.id===editingId)?.fecha || new Date().toISOString().slice(0,10)) : new Date().toISOString().slice(0,10)
+  };
+
+  if(editingId){
+    items = items.map(i => i.id === editingId ? data : i);
+    toast('Artículo actualizado');
+  }else{
+    items.push(data);
+    toast('Artículo agregado');
+  }
+  await saveItems();
+  resetForm();
+  refreshDatalists();
+  buildCategoryChips();
+  render();
+});
+
+document.getElementById('cancelEdit').addEventListener('click', resetForm);
+document.getElementById('search').addEventListener('input', render);
+
+function editItem(id){
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  if(it.tipo !== activeTipo){
+    activeTipo = it.tipo;
+    document.querySelectorAll('.section-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tipo===activeTipo));
+    document.getElementById('subLabel').textContent = activeTipo==='Alimento' ? 'Inventario de alimentos' : 'Inventario de artículos no comestibles';
+    refreshDatalists();
+    buildCategoryChips();
+  }
+  document.getElementById('nombre').value = it.nombre;
+  document.getElementById('categoria').value = it.categoria;
+  document.getElementById('formato').value = it.formato;
+  document.getElementById('porciones').value = it.porciones ?? '';
+  document.getElementById('cantidadPaquetes').value = it.cantidadPaquetes ?? '';
+  document.getElementById('porcentaje').value = it.porcentaje ?? '';
+  document.getElementById('peso').value = it.peso ?? '';
+  document.getElementById('unidadPeso').value = it.unidadPeso || 'g';
+  document.getElementById('estado').value = it.estado || '';
+  document.getElementById('calorias').value = it.calorias ?? '';
+  editingId = id;
+  document.getElementById('formTitleText').textContent = activeTipo==='Alimento' ? 'Editar alimento' : 'Editar artículo';
+  document.getElementById('editTag').style.display = 'inline-block';
+  document.getElementById('submitBtn').textContent = 'Guardar cambios';
+  document.getElementById('cancelEdit').style.display = 'block';
+  updateFormatoVisibility();
+  updateTipoFieldsVisibility();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+async function deleteItem(id){
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  if(!confirm(`¿Eliminar "${it.nombre}" del inventario?`)) return;
+  items = items.filter(i=>i.id!==id);
+  await saveItems();
+  if(editingId === id) resetForm();
+  refreshDatalists();
+  buildCategoryChips();
+  render();
+  toast('Artículo eliminado');
+}
+
+async function afterQuickChange(){
+  await saveItems();
+  refreshDatalists();
+  buildCategoryChips();
+  render();
+}
+
+// Quick adjust for "Porción" formato items: +/- whole units, auto-delete at 0
+async function quickAdjustPorciones(id, delta){
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  const newVal = (it.porciones || 0) + delta;
+  if(newVal <= 0){
+    items = items.filter(i=>i.id!==id);
+    toast(`"${it.nombre}" eliminado — llegó a 0`);
+  }else{
+    it.porciones = newVal;
+  }
+  await afterQuickChange();
+}
+
+// Quick adjust % of the currently open package. Rolls over into whole packages.
+async function quickAdjustPct(id, deltaPct){
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  let pct = (it.porcentaje ?? 100) + deltaPct;
+  let paquetes = it.cantidadPaquetes ?? 0;
+
+  while(pct > 100){
+    pct -= 100;
+    paquetes += 1;
+  }
+  while(pct <= 0){
+    if(paquetes > 0){
+      paquetes -= 1;
+      pct += 100;
+    }else{
+      items = items.filter(i=>i.id!==id);
+      toast(`"${it.nombre}" eliminado — llegó a 0`);
+      await afterQuickChange();
+      return;
+    }
+  }
+  it.porcentaje = pct;
+  it.cantidadPaquetes = paquetes;
+  await afterQuickChange();
+}
+
+// Quick adjust whole packages directly (add/remove a full package at once)
+async function quickAdjustPaquetes(id, delta){
+  const it = items.find(i=>i.id===id);
+  if(!it) return;
+  let paquetes = (it.cantidadPaquetes ?? 0) + delta;
+  if(paquetes <= 0 && (it.porcentaje ?? 0) <= 0){
+    items = items.filter(i=>i.id!==id);
+    toast(`"${it.nombre}" eliminado — llegó a 0`);
+    await afterQuickChange();
+    return;
+  }
+  if(paquetes < 0) paquetes = 0;
+  it.cantidadPaquetes = paquetes;
+  if(paquetes > 0 && (it.porcentaje === null || it.porcentaje === undefined)) it.porcentaje = 100;
+  await afterQuickChange();
+}
+
+function cantidadLabel(it){
+  if(it.formato === 'Granel'){
+    const parts = [];
+    parts.push(`${it.cantidadPaquetes ?? 0} paq.`);
+    parts.push(`${it.porcentaje ?? 100}%`);
+    return parts.join(' · ');
+  }
+  return (it.porciones ?? 0).toString();
+}
+
+function isLow(it){
+  if(it.formato === 'Granel'){
+    const paq = it.cantidadPaquetes ?? 0;
+    const pct = it.porcentaje ?? 100;
+    return paq <= 0 && pct <= 20;
+  }
+  return (it.porciones ?? 0) <= 1;
+}
+
+function formatPeso(it){
+  if(it.peso === null || it.peso === undefined) return null;
+  return `${it.peso} ${it.unidadPeso}`;
+}
+
+function filteredItems(){
+  const query = document.getElementById('search').value.trim().toLowerCase();
+  return items.filter(i=>{
+    const matchTipo = i.tipo === activeTipo;
+    const matchCat = activeFilter === 'Todos' || i.categoria === activeFilter;
+    const matchSearch = !query || i.nombre.toLowerCase().includes(query);
+    return matchTipo && matchCat && matchSearch;
+  });
+}
+
+function updateStats(filtered){
+  document.getElementById('statItems').textContent = filtered.length;
+  const totalPorciones = filtered.reduce((s,i)=> s + (i.formato==='Porción' ? (i.porciones||0) : (i.cantidadPaquetes||0)), 0);
+  document.getElementById('statPorciones').textContent = totalPorciones;
+  document.getElementById('statPorcionesLbl').textContent = 'Porciones/paq.';
+
+  if(activeTipo === 'Alimento'){
+    document.getElementById('statThird').textContent = filtered.reduce((s,i)=>s+(i.calorias||0),0).toLocaleString();
+    document.getElementById('statThirdLbl').textContent = 'Kcal totales';
+  }else{
+    document.getElementById('statThird').textContent = filtered.filter(isLow).length;
+    document.getElementById('statThirdLbl').textContent = 'Por reponer';
+  }
+}
+
+function render(){
+  const filtered = filteredItems();
+  updateStats(filtered);
+
+  const list = document.getElementById('inventoryList');
+
+  if(items.filter(i=>i.tipo===activeTipo).length === 0){
+    list.innerHTML = `<div class="empty"><div class="big">${activeTipo==='Alimento' ? 'La despensa está vacía' : 'No hay artículos no comestibles'}</div>Agrega el primero con el formulario de la izquierda.</div>`;
+    return;
+  }
+  if(filtered.length === 0){
+    list.innerHTML = `<div class="empty"><div class="big">Sin resultados</div>Prueba con otro nombre o categoría.</div>`;
+    return;
+  }
+
+  if(activeView === 'table'){
+    renderTable(filtered);
+  }else{
+    renderCards(filtered);
+  }
+}
+
+function qtyControlsHtml(it, size){
+  const btnClass = size==='sm' ? 'qty-btn-sm' : 'qty-btn';
+  const valClass = size==='sm' ? 'qty-val-sm' : 'qty-val';
+  const rowClass = size==='sm' ? 'qty-row-sm' : 'qty-row';
+  if(it.formato === 'Porción'){
+    return `
+      <div class="${rowClass}">
+        <button class="${btnClass} minus" onclick="quickAdjustPorciones('${it.id}',-1)" title="Restar 1">−</button>
+        <span class="${valClass}">${it.porciones ?? 0}</span>
+        <button class="${btnClass}" onclick="quickAdjustPorciones('${it.id}',1)" title="Sumar 1">+</button>
+      </div>`;
+  }
+  return `
+      <div class="${rowClass}">
+        ${size!=='sm' ? '<span class="qty-tag">%</span>' : ''}
+        <button class="${btnClass} minus" onclick="quickAdjustPct('${it.id}',-${PCT_STEP})" title="Restar ${PCT_STEP}%">−</button>
+        <span class="${valClass}">${it.porcentaje ?? 100}%</span>
+        <button class="${btnClass}" onclick="quickAdjustPct('${it.id}',${PCT_STEP})" title="Sumar ${PCT_STEP}%">+</button>
+      </div>
+      <div class="${rowClass}">
+        ${size!=='sm' ? '<span class="qty-tag">paq</span>' : ''}
+        <button class="${btnClass} minus" onclick="quickAdjustPaquetes('${it.id}',-1)" title="Restar 1 paquete">−</button>
+        <span class="${valClass}">${it.cantidadPaquetes ?? 0} paq</span>
+        <button class="${btnClass}" onclick="quickAdjustPaquetes('${it.id}',1)" title="Sumar 1 paquete">+</button>
+      </div>`;
+}
+
+function renderCards(filtered){
+  const list = document.getElementById('inventoryList');
+  const order = [...DEFAULT_CATS[activeTipo]];
+  const categories = [...new Set(filtered.map(i=>i.categoria))];
+  categories.sort((a,b)=>{
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia<0?999:ia) - (ib<0?999:ib);
+  });
+
+  list.innerHTML = categories.map(cat=>{
+    const catItems = filtered.filter(i=>i.categoria===cat).sort((a,b)=>{
+      const av = a.formato==='Porción' ? (a.porciones||0) : (a.porcentaje ?? 100);
+      const bv = b.formato==='Porción' ? (b.porciones||0) : (b.porcentaje ?? 100);
+      return av-bv;
+    });
+    const cards = catItems.map(it=>{
+      const peso = formatPeso(it);
+      const lowClass = isLow(it) ? 'low' : '';
+      return `
+      <div class="card">
+        ${it.estado ? `<span class="estado-tag ${it.estado}">${escapeHtml(it.estado)}</span>` : ''}
+        <h4>${escapeHtml(it.nombre)}</h4>
+        <div class="meta">
+          ${peso ? `Peso: <b>${peso}</b><br>` : ''}
+          Formato: <b>${it.formato}</b><br>
+          ${it.calorias ? `Kcal: <b>${it.calorias.toLocaleString()}</b><br>` : ''}
+          Ingresado: <b>${it.fecha}</b>
+        </div>
+        <div class="qty-block ${lowClass}">
+          ${qtyControlsHtml(it, 'lg')}
+        </div>
+        <div class="card-actions">
+          <button onclick="editItem('${it.id}')">Editar</button>
+          <button class="del" onclick="deleteItem('${it.id}')">Eliminar</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="cat-section">
+        <div class="cat-head">
+          <h3>${escapeHtml(cat)}</h3>
+          <div class="line"></div>
+          <span class="cat-count">${catItems.length} art.</span>
+        </div>
+        <div class="cards">${cards}</div>
+      </div>`;
+  }).join('');
+}
+
+const TABLE_COLS = [
+  {key:'nombre', label:'Nombre'},
+  {key:'categoria', label:'Categoría'},
+  {key:'cantidad', label:'Cantidad'},
+  {key:'peso', label:'Peso'},
+  {key:'estado', label:'Estado'},
+  {key:'calorias', label:'Kcal'},
+  {key:'fecha', label:'Fecha'}
+];
+
+function sortValue(it, key){
+  switch(key){
+    case 'cantidad': return it.formato==='Porción' ? (it.porciones||0) : (it.porcentaje ?? 100);
+    case 'peso': return it.peso || 0;
+    case 'calorias': return it.calorias || 0;
+    default: return (it[key]||'').toString().toLowerCase();
+  }
+}
+
+function renderTable(filtered){
+  const list = document.getElementById('inventoryList');
+  let rows = [...filtered];
+  if(sortKey){
+    rows.sort((a,b)=>{
+      const av = sortValue(a, sortKey), bv = sortValue(b, sortKey);
+      if(av < bv) return -1*sortDir;
+      if(av > bv) return 1*sortDir;
+      return 0;
+    });
+  }
+
+  const cols = activeTipo === 'Alimento' ? TABLE_COLS : TABLE_COLS.filter(c=>c.key!=='estado' && c.key!=='calorias');
+
+  const headHtml = cols.map(c=>{
+    const arrow = sortKey===c.key ? (sortDir===1?'▲':'▼') : '';
+    return `<th data-key="${c.key}">${c.label} <span class="arrow">${arrow}</span></th>`;
+  }).join('') + '<th>Acciones</th>';
+
+  const bodyHtml = rows.map(it=>{
+    const peso = formatPeso(it) || '—';
+    const lowClass = isLow(it) ? 'low' : '';
+    let cells = `
+      <td>${escapeHtml(it.nombre)}</td>
+      <td>${escapeHtml(it.categoria)}</td>
+      <td class="${lowClass}">${qtyControlsHtml(it, 'sm')}</td>
+      <td>${peso}</td>`;
+    if(activeTipo === 'Alimento'){
+      cells += `<td>${it.estado ? escapeHtml(it.estado) : '—'}</td><td>${it.calorias ? it.calorias.toLocaleString() : '—'}</td>`;
+    }
+    cells += `<td>${it.fecha}</td>
+      <td class="actions">
+        <button onclick="editItem('${it.id}')">Editar</button>
+        <button class="del" onclick="deleteItem('${it.id}')">Eliminar</button>
+      </td>`;
+    return `<tr>${cells}</tr>`;
+  }).join('');
+
+  list.innerHTML = `<div class="tbl-wrap"><table><thead><tr>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
+
+  list.querySelectorAll('thead th[data-key]').forEach(th=>{
+    th.addEventListener('click', ()=>{
+      const key = th.dataset.key;
+      if(sortKey === key){ sortDir *= -1; } else { sortKey = key; sortDir = 1; }
+      render();
+    });
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+resetForm();
+loadItems();
+</script>
+</body>
+</html>
